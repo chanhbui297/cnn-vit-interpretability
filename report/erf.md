@@ -43,13 +43,19 @@ Nhóm làm tròn lên **2.000 ảnh**, vừa đáp ứng cỡ mẫu ước tính
 
 Hai mốc được ghép **theo thứ tự từ nông đến sâu** trong mỗi mạng. Chẳng hạn, cặp `layer1` và `block3` là mốc sớm nhất được đo của hai mô hình. Tỷ lệ khối đã qua, chi phí tính toán và vùng ảnh tương ứng có thể khác nhau. Vì vậy, các cặp này dùng để so sánh xu hướng ERF dọc theo hai mạng. [Định nghĩa mốc trong code](../experiments/erf/erf_experiment.py)
 
+Việc so sánh có cơ sở vì hai mô hình được đo trên cùng tập ảnh, theo cùng cách chọn feature, tính gradient và tính metric. Điều kiện dùng chung vùng cắt còn giúp kiểm tra ảnh hưởng của phần tiền xử lý đầu vào. Tuy nhiên, các mốc được ghép không nhất thiết có cùng chức năng hay mức độ xử lý. Hai checkpoint cũng có quá trình huấn luyện khác nhau. Vì vậy, kết quả cho thấy sự khác biệt giữa **hai mô hình tại các mốc và điều kiện đã khảo sát**; chưa thể quy toàn bộ khác biệt đó cho riêng kiến trúc.
+
 ### Từ một ảnh đến bản đồ ERF
 
 Một **đặc trưng trung gian** là tập các giá trị mà mô hình tạo ra khi đang xử lý ảnh. Ở mỗi mốc trong bảng, nhóm lấy đặc trưng tại một ô gần tâm trên lưới ResNet và token đại diện cho ô ảnh gần tâm trên lưới ViT.
 
+Nhóm chọn một vị trí không gian gần tâm để theo dõi độ nhạy của feature qua các mốc trong mỗi mạng. Với ViT, đây là token ảnh, không phải token CLS. Vị trí này giúp cố định cách đo, nhưng cùng quy tắc chọn ô trên hai lưới không bảo đảm hai feature tương ứng chính xác với cùng một tâm trên ảnh. Việc đổi sang vị trí khác được kiểm tra thêm ở phần phân tích độ nhạy.
+
 1. **Chọn đặc trưng.** Dùng hàng `H // 2` và cột `W // 2` trên lưới. Với ViT, vị trí này ứng với token ảnh số 106 trong chuỗi có token phân loại CLS ở đầu.
 2. **Tóm tắt đặc trưng thành một số.** Bình phương từng thành phần của vector đặc trưng, rồi lấy trung bình. Đại lượng cần đo là `z = mean(f²)`.
 3. **Tính độ nhạy theo pixel.** Gradient cho biết `z` sẽ thay đổi nhanh thế nào khi giá trị đầu vào thay đổi rất nhỏ. Tại mỗi pixel, cộng độ lớn gradient của ba kênh đỏ, lục và lam. Pixel có giá trị cao hơn là pixel mà `z` nhạy hơn với thay đổi nhỏ.
+
+Lấy trung bình bình phương giúp tóm tắt cả vector thành một giá trị mà không cần chọn riêng một kênh, đồng thời dùng cùng công thức cho hai mô hình. Tuy vậy, `z` chỉ là một cách tóm tắt feature: gradient của nó không đo đầy đủ độ nhạy của từng thành phần trong vector. Giá trị này cũng không phải điểm số của lớp dự đoán, nên bản đồ ERF không trực tiếp giải thích vì sao mô hình chọn một nhãn cụ thể.
 
 Độ nhạy được tính theo giá trị RGB trong khoảng `[0, 1]` của vùng ảnh 224 × 224 sau khi cắt. Về kỹ thuật, PyTorch tính gradient theo đầu vào đã chuẩn hóa, sau đó nhóm chia gradient mỗi kênh cho độ lệch chuẩn dùng khi chuẩn hóa để đưa phép đo về thang RGB ban đầu. Mô hình ở chế độ đánh giá (`eval`) và phép tính vẫn bật gradient. [Chi tiết triển khai](../docs/erf.md)
 
@@ -59,6 +65,8 @@ Một **đặc trưng trung gian** là tập các giá trị mà mô hình tạo
 - **Dispersion đo các pixel có độ nhạy nằm xa nhau đến đâu.** Hãy coi độ nhạy là trọng lượng đặt trên từng pixel. Sau khi tìm điểm cân bằng của bản đồ, tính căn bậc hai của trung bình có trọng số của bình phương khoảng cách đến điểm đó. Tọa độ ảnh được đưa về thang `[0, 1]`. Dispersion lớn hơn nghĩa là độ nhạy trải xa hơn quanh trọng tâm.
 
 Hai bản đồ có thể cần cùng số pixel để đạt 90% tổng độ nhạy. Nếu các pixel của một bản đồ nằm xa trọng tâm hơn, bản đồ đó vẫn có dispersion lớn hơn.
+
+A90, A50 và dispersion mô tả **cách phân bố độ nhạy trong từng bản đồ**. Vì vậy, chúng cho biết độ nhạy tập trung hay trải rộng như thế nào, chứ không trực tiếp so sánh tổng độ lớn gradient giữa hai mô hình.
 
 ### Cách so sánh giữa hai mô hình
 
@@ -197,6 +205,8 @@ Hình mức thay đổi củng cố sự khác nhau giữa hai phép thử tại
 
 **Có, từ `block3`, mốc sớm nhất được đo.** Ở cùng vùng ảnh, ViT cần **39,42%** số pixel để gom đủ 90% độ nhạy, so với **0,65%** ở mốc đầu của ResNet. Dispersion của ViT cũng cao hơn (**0,2776** so với **0,0310**), nghĩa là độ nhạy còn trải xa hơn quanh trọng tâm. Ảnh con thỏ cho thấy ViT có thể vừa nhạy với nhiều vùng xa tâm, vừa có một điểm đặc biệt nhạy gần tâm. Khả năng nhận thông tin từ toàn ảnh ở `block1` là đặc điểm của kiến trúc. Kết quả đo ERF trong báo cáo bắt đầu ở `block3`. [Bản đồ ERF trên cùng vùng ảnh](../results/figures/experiments/erf/main_2000_shared_vit_crop_20261103T161602_476613Z/final/image_00.png)
 
+Kết quả này phù hợp với cách hai kiến trúc xử lý thông tin: tích chập của ResNet kết hợp các vùng lân cận và mở rộng vùng ảnh có thể ảnh hưởng qua nhiều tầng, trong khi self-attention cho phép token ảnh của ViT trao đổi thông tin với các patch ở xa. Đây là một cách giải thích phù hợp với quan sát, nhưng thí nghiệm chưa tách riêng ảnh hưởng của kiến trúc khỏi trọng số và quá trình huấn luyện.
+
 #### 3. Khi A90 ở mốc cuối gần nhau, hai mô hình có phân bố độ nhạy giống nhau không?
 
 **Hai mô hình gần nhau về số pixel cần gom, nhưng độ nhạy của ViT vẫn trải xa hơn.** Trên cùng vùng ảnh và tại ô gần tâm, A90 ở mốc cuối là **53,40%** ở ResNet và **53,53%** ở ViT. Tuy vậy, dispersion của ViT cao hơn trên **91,4% số ảnh**. Nếu chỉ gom đến 50% tổng độ nhạy, ViT cần **10,70%** số pixel, còn ResNet cần **13,46%**. Như vậy, một phần lớn độ nhạy của ViT có thể nằm ở ít pixel mạnh, đồng thời toàn bộ bản đồ vẫn có độ trải không gian lớn hơn. [Phân bố hiệu số theo ảnh](../results/metrics/experiments/erf/validated_2000_20261104_ready/final/paired_distribution_summary.csv) · [Metric từng ảnh](../results/metrics/experiments/erf/main_2000_shared_vit_crop_20261103T161602_476613Z/final/metrics.csv)
@@ -207,6 +217,8 @@ CI95% của chênh lệch A90 trung bình ở mốc cuối đi từ **−0,19 đ
 
 **Khác biệt ở ba mốc đầu giữ cùng chiều trong các cấu hình đã thử. Kết quả A90 gần nhau ở mốc cuối phụ thuộc vào vị trí đo.** Dùng cùng vùng cắt làm chênh lệch A90 trung bình ở mốc cuối giảm từ **0,60** xuống **0,14 điểm phần trăm**. Trên cùng 200 ảnh, đổi công thức tại tâm vẫn cho A90 gần nhau. Khi chuyển ô đặc trưng về phía trên bên trái, chênh lệch tăng từ **0,30** lên **7,92 điểm phần trăm** vì A90 của ResNet giảm nhiều hơn. Cả hai phép kiểm tra trên 200 ảnh vẫn cho dispersion của ViT cao hơn ở mốc cuối. [So sánh vùng cắt](../results/metrics/experiments/erf/validated_2000_20261104_ready/final/crop_sensitivity.csv) · [So sánh công thức và vị trí](../results/metrics/experiments/erf/validated_sensitivity_200_20261105/final/sensitivity_summary.csv)
 
+Ba kiểm tra này bổ sung cho nhau: đổi crop xem kết quả có thay đổi khi hai mô hình nhận cùng vùng ảnh; đổi công thức xem kết quả có phụ thuộc cách tóm tắt vector feature; còn đổi vị trí xem kết quả tại tâm có giữ ở một vị trí khác trên lưới hay không. Chúng giúp giới hạn kết luận: xu hướng chênh lệch ở các mốc đầu giữ cùng chiều trong những cấu hình đã thử, nhưng không thể nói A90 ở mốc cuối luôn gần nhau. Hai phép thử sau chỉ dùng 200 ảnh và các khoảng tin cậy của chúng mang tính mô tả.
+
 #### 5. ERF có cho thấy các vùng giống Attention hoặc Grad-CAM không?
 
 **Câu hỏi này đang chờ dữ liệu đối chiếu trên cùng ảnh và vùng cắt.** ERF cho biết pixel nào làm đặc trưng trung gian thay đổi khi chỉnh nhẹ đầu vào. Attention cho biết token đang xét phân bổ trọng số cho các token khác thế nào. Grad-CAM làm nổi bật những vùng liên quan đến điểm số của một lớp mục tiêu. Ví dụ, ERF có thể sáng ở một vùng xa tâm trong khi Grad-CAM sáng trên vật thể, vì hai bản đồ đo hai đại lượng khác nhau. Nhóm đã chuẩn bị ID ảnh, cấu hình cắt và lớp mục tiêu để kiểm tra xem các vùng nổi bật có trùng nhau hay không. [Bảng bàn giao](../results/metrics/experiments/erf/validated_2000_20261104_ready/final/cross_method_handoff.csv)
@@ -214,6 +226,8 @@ CI95% của chênh lệch A90 trung bình ở mốc cuối đi từ **−0,19 đ
 ### Giới hạn diễn giải
 
 Các kết quả mô tả độ nhạy của đặc trưng được chọn đối với thay đổi rất nhỏ của pixel. Để giải thích một dự đoán cụ thể, cần đo một đại lượng gắn với lớp dự đoán. Để đánh giá khả năng chống che khuất, cần đo trực tiếp mức thay đổi hiệu năng khi che ảnh. Hai mô hình trong thí nghiệm có lịch sử huấn luyện khác nhau, nên vùng ảnh chung chỉ kiểm soát phần tiền xử lý đầu vào.
+
+Đặc biệt, ERF rộng không đủ để kết luận mô hình chống occlusion hoặc cropping tốt hơn. ERF ở đây được tính quanh ảnh đầu vào hiện tại, còn che khuất hay cắt ảnh có thể làm thay đổi một vùng lớn và tác động đến dự đoán. Kết quả ERF có thể được dùng để đặt giả thuyết khi đối chiếu với hai thí nghiệm đó, nhưng chưa xác lập quan hệ nguyên nhân.
 
 Tập chính có hai ảnh mỗi lớp và phù hợp với phân tích gộp. Hai kiểm tra bổ sung khảo sát hai công thức và hai vị trí, vì vậy kết luận được giới hạn ở các lựa chọn đó. Khoảng tin cậy được tính bằng cách lấy mẫu lại theo cặp ảnh, với số ảnh mỗi lớp có thể thay đổi giữa các lần lấy mẫu. Các khoảng của phần độ nhạy phục vụ mô tả và nằm ngoài nhóm 16 kiểm định chính.
 
