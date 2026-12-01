@@ -1,0 +1,5 @@
+position,severity,population,num_images,gap_vit_minus_resnet_pp,ci95_low_pp,ci95_high_pp,n_resamples,seed,method
+center,50,full,10000,5.66,4.80975,6.53,10000,42,paired percentile; multinomial counts; linear quantiles
+center,50,shared_clean_correct,7615,7.2225869993434015,6.224556795797768,8.220617202889034,10000,42,paired percentile; multinomial counts; linear quantiles
+random,50,full,10000,3.92,3.09,4.76,10000,42,paired percentile; multinomial counts; linear quantiles
+random,50,shared_clean_correct,7615,5.029546946815495,4.0837163493105715,5.961917268548917,10000,42,paired percentile; multinomial counts; linear quantiles

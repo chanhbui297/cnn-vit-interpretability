@@ -1,0 +1,5 @@
+clean_group,count
+Both correct,7615
+ResNet only correct,465
+ViT only correct,460
+Both incorrect,1460
