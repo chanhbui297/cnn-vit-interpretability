@@ -178,8 +178,76 @@ Clean Top-5 accuracy is 95.40% for ResNet and 95.31% for ViT.
    masks for each model. This does not establish that object centers were
    necessarily occluded; object locations were not annotated in this analysis.
 
-These are point estimates. No confidence intervals, significance tests,
-multiple random seeds, or repeated-run variance estimates were produced.
+The tables above report point estimates. The additional analysis below reports
+paired bootstrap confidence intervals at 50% occlusion. No separate significance
+tests, multiple random-mask seeds, or repeated-run variance estimates were produced.
+
+### Additional Analysis: Paired Robustness on Shared Clean-Correct Images
+
+To account for differences in the images correctly classified by each model under
+clean conditions, we conducted an additional paired analysis on the intersection
+of their clean-correct predictions. Of the 10,000 evaluation images, 7,615 were
+correctly classified by both models, 465 by ResNet-50 only, 460 by ViT-B/16 only,
+and 1,460 by neither model. Clean predictions came from this official Occlusion
+run, not from the historical baseline. Predictions were joined by `image_id`,
+with uniqueness and label alignment checked across models and conditions.
+
+Using the fixed shared clean-correct subset, we evaluated the proportion of
+images that remained correctly classified after occlusion. ViT-B/16 consistently
+achieved higher conditional accuracy across all evaluated nonzero occlusion
+levels and both mask positions.
+
+At 50% central occlusion, ResNet-50 retained correct predictions on 69.38% of the
+shared subset, compared with 76.60% for ViT-B/16, yielding a gap of 7.22 percentage
+points. In particular, 1,036 images remained correctly classified exclusively by
+ViT-B/16, compared with 486 images exclusively by ResNet-50. Under 50% random
+occlusion, conditional accuracies were 73.87% and 78.90%, respectively, yielding
+a gap of 5.03 percentage points.
+
+These findings indicate that the observed robustness advantage persists even
+when the comparison is restricted to images that both models initially
+classified correctly.
+
+### Statistical Uncertainty
+
+We estimated 95% confidence intervals for the paired accuracy differences
+(ViT-B/16 minus ResNet-50) at 50% occlusion using 10,000 image-level paired
+bootstrap resamples with seed 42. The intervals were calculated using the
+percentile method, preserving the pairing between model predictions.
+
+| Condition | Evaluation population | Accuracy gap (pp) | 95% CI (pp) |
+| --- | --- | ---: | --- |
+| Central occlusion | Full cohort (N = 10,000) | 5.66 | [4.81, 6.53] |
+| Central occlusion | Shared clean-correct (N = 7,615) | 7.22 | [6.23, 8.22] |
+| Random occlusion | Full cohort (N = 10,000) | 3.92 | [3.09, 4.76] |
+| Random occlusion | Shared clean-correct (N = 7,615) | 5.03 | [4.08, 5.96] |
+
+Each resample used the corresponding population size as its denominator. The
+shared clean-correct population was held fixed before resampling. Computation
+used multinomial counts of paired correctness differences in {-1, 0, +1},
+equivalent to resampling image pairs for this statistic, in batches of 1,000.
+NumPy `default_rng(42)` (PCG64) was reset for each interval; endpoints were the
+2.5th and 97.5th percentiles with linear interpolation. All calculations used
+the retained per-image prediction CSVs in the official metrics directory,
+without rerunning inference.
+
+All four confidence intervals exclude zero, providing additional evidence of
+the robustness advantage of the evaluated ViT checkpoint under the specified
+occlusion conditions.
+
+### Additional Limitations
+
+The conditional analysis describes robustness on a selected subset of images
+correctly classified by both models under clean conditions and should not
+replace the full-cohort results. The bootstrap intervals quantify image-level
+sampling uncertainty conditional on the retained mask placements. They do not
+account for variability across random-mask seeds or preserve class balance
+within each bootstrap resample.
+
+Although these findings strengthen the behavioral comparison, they do not
+establish a causal relationship between architectural differences and occlusion
+robustness. Differences in checkpoint training, model capacity, and preprocessing
+remain potential confounding factors.
 
 ## 6. Discussion
 
@@ -215,7 +283,9 @@ treated as causal explanations of these accuracy curves without additional tests
    remove substantial object evidence without changing the original label.
 6. **One fixed dataset subset.** Ten images per class yields a balanced
    descriptive comparison, not evidence for all ImageNet images or other
-   datasets. No uncertainty intervals or statistical significance are claimed.
+   datasets. The image-level bootstrap intervals in Section 5 are conditional
+   on this retained sample and its mask placements; they do not quantify
+   variation across independently selected class-balanced subsets.
 7. **Historical clean-prediction discrepancy.** On these IDs, the original
    baseline CSV gives ResNet Top-1 80.82%, versus 80.80% in this run. Exactly
    two Top-1 predictions change:
@@ -234,10 +304,10 @@ treated as causal explanations of these accuracy curves without additional tests
    Use the saved CSVs and hashes as the numeric evidence. GPU bitwise
    reproducibility and cached checkpoint-file hashes were not established.
 
-Paired bootstrap intervals could later be computed from saved per-image
-predictions without model inference. They would not replace a separate
-multi-seed evaluation of random-mask placement. Neither analysis was performed
-for the results reported here.
+Paired bootstrap intervals were computed from saved per-image predictions
+without model inference and are reported in Section 5. They do not replace a
+separate multi-seed evaluation of random-mask placement, which has not been
+performed.
 
 ## 8. References
 
@@ -314,11 +384,27 @@ the final typeset size still needs checking by TV6; no vector export was created
 | Adversarial Cropping | Compare partial-evidence perturbations while noting that cropping can change scale, field of view, and visible object content. |
 | Centered Kernel Alignment (CKA) | Compare layer representations; representation similarity alone does not establish a cause of occlusion robustness. |
 
-No outcomes from those experiments are asserted here. TV6 should obtain their
-verified results from the respective owners. Do not assume shared datasets:
+The Cropping comparison below uses reported summaries and retained figures;
+its per-image predictions have not been independently recounted. No outcomes
+from the other experiments are asserted here. TV6 should obtain their verified
+results from the respective owners. Do not assume shared datasets:
 cross-experiment per-image joins require overlapping IDs and compatible targets,
 preprocessing, and selection rules. Otherwise present complementary aggregate
 evidence with each experiment's own cohort described explicitly.
+
+### Perturbation-Dependent Robustness: Occlusion versus Cropping
+
+Despite nearly matched clean classification accuracy, ResNet-50 and ViT-B/16 exhibited different robustness patterns under occlusion and cropping. ViT-B/16 consistently retained higher accuracy across all evaluated nonzero occlusion levels. At 50% central and random occlusion, its Top-1 accuracy exceeded that of ResNet-50 by 5.66 and 3.92 percentage points, respectively. Restricting the evaluation to the 7,615 images correctly classified by both models under clean conditions further increased these gaps to 7.22 and 5.03 percentage points.
+
+In contrast, the models achieved similar aggregate classification accuracy under the evaluated cropping protocol. At 50% retained source-image area, mean Top-1 accuracies across five crop positions were 75.93% for ResNet-50 and 76.03% for ViT-B/16. Their minimum aggregate accuracies were also similar, although they occurred at different crop positions. Moreover, ViT exhibited higher prediction flip rates across all evaluated cropping severities, suggesting that similar aggregate accuracy does not necessarily imply similar prediction stability.
+
+This contrast should be interpreted in light of the different perturbation protocols. Occlusion replaces a region of the model-ready image with a gray mask while preserving its original input geometry. Cropping instead retains a contiguous region of the source image and subsequently resizes it through the official preprocessing pipeline, thereby changing the field of view and the relative scale of visible image features. Consequently, equal nominal percentages do not represent equivalent amounts or types of removed visual information.
+
+One possible explanation is that global self-attention enables ViT to integrate spatially distributed evidence remaining after occlusion, whereas convolutional feature extraction may be more affected by disruptions to local visual patterns. Cropping, by preserving a contiguous region and potentially magnifying retained features, may provide sufficient local evidence for both architectures. Differences in sensitivity to artificial mask boundaries may also contribute to the observed contrast.
+
+These explanations remain hypotheses rather than established causal mechanisms. The experiments do not independently control architectural capacity, checkpoint training recipes, preprocessing differences, object visibility, or mask artifacts. Furthermore, the cropping results are currently supported by reported summaries and retained figures rather than independently recounted per-image predictions.
+
+Overall, the findings suggest that robustness advantages are perturbation-dependent. The evaluated ViT checkpoint demonstrates stronger robustness under the specified occlusion protocol, but this advantage does not translate into a comparably large accuracy advantage under the evaluated cropping conditions.
 
 ## 11. Reproducibility and deliverable map
 
@@ -411,7 +497,11 @@ drops of 23.96 and 18.25 percentage points, respectively. Under 50% random
 occlusion, accuracies were 60.48% and 64.40%, with drops of 20.32 and 16.35
 percentage points. The accuracy gaps widened with severity in both conditions.
 At 50%, Top-5 accuracy also favored ViT: 83.13% versus 79.42% for center masks
-and 83.84% versus 81.68% for random masks. These are descriptive point estimates.
+and 83.84% versus 81.68% for random masks. On the 7,615 shared clean-correct
+images, the corresponding Top-1 gaps were 7.22 and 5.03 pp. At 50% occlusion,
+95% paired bootstrap intervals for the full-cohort gaps were [4.81, 6.53] pp
+(center) and [3.09, 4.76] pp (random); shared clean-correct intervals were
+[6.23, 8.22] pp and [4.08, 5.96] pp, respectively (10,000 resamples, seed 42).
 
 ### Discussion and Limitations paragraph
 
@@ -421,8 +511,11 @@ over CNNs. Architecture, checkpoint training, and preprocessing are not isolated
 In particular, different resize operations mean matched input coordinates can
 hide different original-image regions. Only one random location was evaluated
 per image and severity; spatial pixel coverage is nonuniform, and gray squares
-do not represent every natural occlusion. No confidence intervals or statistical
-significance are claimed. A small ResNet clean discrepancy from historical
+do not represent every natural occlusion. Bootstrap intervals quantify
+image-level sampling uncertainty conditional on the retained mask placements;
+they do not quantify multi-seed variance or preserve class balance within each
+resample. The shared clean-correct analysis describes a selected cohort and
+does not replace full-cohort results. A small ResNet clean discrepancy from historical
 baseline predictions was retained transparently; all drops use the current
 run's own clean predictions.
 
