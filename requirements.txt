@@ -9,3 +9,8 @@ pillow
 tqdm
 pyarrow
 ipykernel
+
+# TV4 cue-conflict dataset, filtering and notebook tables
+datasets
+opencv-python
+jinja2

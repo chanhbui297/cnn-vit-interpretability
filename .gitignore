@@ -298,3 +298,7 @@ id_ed25519
 !/results/figures/experiments/**/final/*.jpg
 !/results/figures/experiments/**/final/*.svg
 !/results/figures/experiments/**/final/*.pdf
+
+# Local TV4 dependencies and resumable inference cache
+/.deps/
+/results/tv4/*partial*.csv
