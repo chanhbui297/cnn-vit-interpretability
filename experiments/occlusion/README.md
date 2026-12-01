@@ -5,7 +5,7 @@ already been run on the balanced 10,000-image analysis set.
 
 ## Report handoff
 
-TV6 should use [REPORT_HANDOFF.md](REPORT_HANDOFF.md) for verified methodology,
+TV6 should use [the Occlusion report](../../report/occlusion.md) for verified methodology,
 results, references, limitations, a suggested paper figure, and compact text for
 the final report. The original full-run outputs remain unchanged.
 
