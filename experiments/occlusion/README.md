@@ -3,11 +3,11 @@
 Compare ResNet-50 and ViT-B/16 under square gray occlusion. The experiment has
 already been run on the balanced 10,000-image analysis set.
 
-## Report handoff
+## Report and results
 
-TV6 should use [the Occlusion report](../../report/occlusion.md) for verified methodology,
-results, references, limitations, a suggested paper figure, and compact text for
-the final report. The original full-run outputs remain unchanged.
+See [the Occlusion report](../../report/occlusion.md) for methodology, results,
+discussion, references, and limitations. Open the [original full-run outputs](../../results/metrics/experiments/occlusion/full10000_20261105T051900440637Z/final/)
+or the [additional paired-analysis tables](../../results/metrics/experiments/occlusion/full10000_20261105T051900440637Z/additional_analysis/) directly.
 
 ## Files and responsibilities
 
@@ -109,7 +109,8 @@ Metrics, predictions, cohort, masks and metadata are under
 to the repository root. Old pilot output files have been removed.
 
 The module was added after this run; the saved run was produced by the notebook.
-Do not attribute the old results to a rerun of the extracted module. One random
-seed was used; no bootstrap confidence intervals have been calculated. See the
-notebook's Discussion for limitations and small ResNet clean prediction
-differences relative to the historical baseline.
+The original results were not produced by rerunning the extracted module.
+The notebook also contains shared clean-correct analysis and 95% paired bootstrap
+confidence intervals computed from the saved official predictions. Their CSVs
+and figures are stored in separate `additional_analysis/` directories under the
+same run's metrics and figure roots. See the report for interpretation and limitations.

@@ -120,7 +120,7 @@ Bảng 3 và Hình 5 cho thấy ViT giữ overall prediction và Shape tốt hơ
 | Experiment | Bằng chứng ResNet / ViT | Đối chiếu |
 |---|---|---|
 | Occlusion, center 50% | Top-1 **56,84% → 62,50%**; [raw-verified metrics](https://github.com/chanhbui297/cnn-vit-interpretability/blob/98a66f17/results/metrics/experiments/occlusion/full10000_20261105T051900440637Z/final/metrics.csv) | Cùng chiều filtering; mask xóa mọi cue trong vùng che. |
-| Cropping, giữ 50%, TB 5 vị trí | Top-1 **75,93% → 76,03%**; [report TV5](../docs/adversarial_cropping_report.md), chưa raw-verified | Accuracy gần nhau; crop rồi resize khác mask. |
+| Cropping, giữ 50%, TB 5 vị trí | Top-1 **75,93% → 76,03%**; [report TV5](adversarial_cropping_report.md), chưa raw-verified | Accuracy gần nhau; crop rồi resize khác mask. |
 | ERF, shared crop, mốc cuối | A90 **53,40% → 53,53%**; dispersion **0,3068 → 0,3514**; [metrics](../results/metrics/experiments/erf/validated_2000_20261104_ready/final/paired_tests.csv) | Spatial sensitivity khác; không đo trực tiếp shape reliance. |
 
 Bảng 7 cho thấy lợi thế ViT phụ thuộc phép đo. Mask xóa thông tin tại chỗ; crop rồi resize đổi scale/context, nên accuracy gần nhau khi crop không mâu thuẫn với occlusion. ERF phân tán hơn phù hợp với khác biệt spatial sensitivity, nhưng không đo shape reliance. Các kết quả có thể cùng tồn tại mà chưa chứng minh ERF hoặc Shape Bias gây robustness.

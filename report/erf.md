@@ -13,7 +13,7 @@
 
 ### 1. Câu hỏi trung tâm
 
-Trong đánh giá chuẩn của nhóm, ResNet-50 và ViT-B/16 có độ chính xác Top-1 lần lượt là **80,844%** và **81,066%**. Hai mô hình có độ chính xác gần nhau, nhưng liệu các đặc trưng bên trong chúng có nhạy với những vùng ảnh giống nhau? [Kết quả đánh giá chuẩn](../README.md#verified-baseline-results)
+Trong đánh giá chuẩn của nhóm, ResNet-50 và ViT-B/16 có độ chính xác Top-1 lần lượt là **80,844%** và **81,066%**. Hai mô hình có độ chính xác gần nhau, nhưng liệu các đặc trưng bên trong chúng có nhạy với những vùng ảnh giống nhau? [Kết quả đánh giá chuẩn](../README.md#main-findings)
 
 Nhóm đặt bốn câu hỏi cụ thể.
 

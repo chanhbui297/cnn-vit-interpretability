@@ -301,12 +301,12 @@ thấy lợi thế robustness rõ ràng của một kiến trúc.
 
 ## 5. Tài liệu và output tái lập
 
-- Thiết kế thí nghiệm: `docs/adversarial_cropping_decision.md`
-- Crop và runner: `experiments/adversarial_cropping/`
-- Notebook minh họa: `notebooks/05_adversarial_cropping.ipynb`
+- Thiết kế thí nghiệm: phần Methodology của report này.
+- Crop và runner: [experiments/adversarial_cropping/](../experiments/adversarial_cropping/)
+- Notebook và outputs: [05_adversarial_cropping.ipynb](../notebooks/05_adversarial_cropping.ipynb)
 - Run ID: `main10000_grid_kaggle_gpu_v1_20261106_9544b43`
-- Metrics: `results/metrics/experiments/adversarial_cropping/<run_id>/final/`
-- Figures: `results/figures/experiments/adversarial_cropping/<run_id>/final/`
+- Bảng kết quả: phần Results của report này và outputs trong notebook.
+- Figures: [official run](../results/figures/experiments/adversarial_cropping/main10000_grid_kaggle_gpu_v1_20261106_9544b43/final/)
 
 Main run đã hoàn tất với trạng thái `complete`. Các output chính được kiểm tra về
 số lượng ID, label consistency, duplicate key, condition coverage và pairing
